@@ -19,6 +19,7 @@ struct StyleLensApp: App {
     @AppStorage("bookmarks") private var storedBookmarks = Data()
     @State private var credentials = Credentials.stored()
     @State private var tab = 0
+    @State private var editingKeys = false
 
     private var l: Language { Language(rawValue: language) ?? .initial }
     private var bookmarks: [Bookmark] { (try? JSONDecoder().decode([Bookmark].self, from: storedBookmarks)) ?? [] }
@@ -26,15 +27,16 @@ struct StyleLensApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                ResearchView(l: l, credentials: credentials, save: add)
+                ResearchView(l: l, credentials: credentials, editKeys: { editingKeys = true }, save: add)
                     .tabItem { Label(l.text("研究", "Research"), systemImage: "viewfinder") }.tag(0)
                 SavedView(l: l, entries: bookmarks, add: add, remove: remove)
                     .tabItem { Label(l.text("来源", "Sources"), systemImage: "bookmark") }.tag(1)
-                SettingsView(l: l, language: $language, credentials: $credentials)
+                SettingsView(l: l, language: $language, credentials: credentials, editKeys: { editingKeys = true })
                     .tabItem { Label(l.text("设置", "Settings"), systemImage: "slider.horizontal.3") }.tag(2)
             }
             .tint(accent)
             .environment(\.locale, Locale(identifier: l.code))
+            .sheet(isPresented: $editingKeys) { KeysView(l: l, saved: $credentials) }
         }
     }
 
@@ -52,6 +54,7 @@ struct StyleLensApp: App {
 private struct ResearchView: View {
     let l: Language
     let credentials: Credentials
+    let editKeys: () -> Void
     var save: (Source, String) -> Void
     @State private var picker: PhotosPickerItem?
     @State private var photo: Data?
@@ -73,7 +76,7 @@ private struct ResearchView: View {
     @State private var demo = false
     @State private var importing = false
 
-    private var connected: Bool { credentials.hasOpenAI || credentials.hasAWS }
+    private var model: ModelConnection? { credentials.activeModel }
     private var result: Report? { demo ? Demo.report(l) : report }
 
     var body: some View {
@@ -81,6 +84,7 @@ private struct ResearchView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 21) {
                     header
+                    modelSettings
                     if let preview {
                         CropPreview(image: preview, crop: $box, editable: region != .photo)
                             .frame(height: 310)
@@ -251,37 +255,68 @@ private struct ResearchView: View {
         .panel()
     }
 
+    private var modelSettings: some View {
+        Button(action: editKeys) {
+            HStack {
+                Label(l.text("大模型 API Key", "Model API key"), systemImage: "key")
+                Spacer()
+                Text(model?.model ?? l.text("网页搜索", "Web search"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .panel()
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("model-key-settings")
+    }
+
     private var actions: some View {
         VStack(spacing: 9) {
-            if connected {
-                Button {
-                    consent = true
-                } label: {
-                    Label(l.text("联网分析", "Analyze online"), systemImage: "sparkle.magnifyingglass")
+            if model != nil {
+                Button { consent = true } label: {
+                    Label(l.text("大模型识别", "Analyze with model"), systemImage: "sparkle.magnifyingglass")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(activeTask != nil)
-                if activeTask != nil {
-                    HStack {
-                        ProgressView()
-                        Text(l.text("正在核对来源…", "Checking sources…"))
-                        Spacer()
-                        Button(l.text("取消", "Cancel"), action: cancelResearch)
+                .accessibilityIdentifier("model-analysis")
+                webSearchButton.buttonStyle(.bordered)
+            } else {
+                webSearchButton.buttonStyle(.borderedProminent)
+                if credentials.hasAWS {
+                    Button { consent = true } label: {
+                        Label(l.text("用 AWS 查找明星候选", "Find celebrity candidates with AWS"), systemImage: "person.crop.rectangle")
+                            .frame(maxWidth: .infinity)
                     }
-                    .font(.subheadline)
+                    .buttonStyle(.bordered)
+                    .disabled(activeTask != nil)
                 }
             }
-            Button {
-                showSearch = true
-            } label: {
-                Label(l.text("Google / Bing 搜索", "Search Google / Bing"), systemImage: "magnifyingglass")
-                    .frame(maxWidth: .infinity)
+            if activeTask != nil {
+                HStack {
+                    ProgressView()
+                    Text(l.text("正在识别…", "Analyzing…"))
+                    Spacer()
+                    Button(l.text("取消", "Cancel"), action: cancelResearch)
+                }
+                .font(.subheadline)
             }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("web-search")
             photoPicker.buttonStyle(.automatic)
         }
+    }
+
+    private var webSearchButton: some View {
+        Button {
+            showSearch = true
+        } label: {
+            Label(l.text("Google / Bing 搜索", "Search Google / Bing"), systemImage: "magnifyingglass")
+                .frame(maxWidth: .infinity)
+        }
+        .accessibilityIdentifier("web-search")
     }
 
     @ViewBuilder private var outcome: some View {
@@ -349,16 +384,16 @@ private struct ResearchView: View {
     }
 
     private var consentText: String {
-        if credentials.hasOpenAI && credentials.hasAWS {
-            return l.text("整图将交给 AWS Rekognition 搜索明星候选。OpenAI 会收到整图、选区和文字线索来查找单品。",
-                          "AWS Rekognition receives the photo for celebrity candidates. OpenAI receives the photo, crop and clues for outfit research.")
+        var recipients: [String] = []
+        if let model {
+            recipients.append(l.text("将向 " + model.destination + " 发送照片、选区和文字线索。",
+                                     "The photo, crop and clues will be sent to " + model.destination + "."))
         }
         if credentials.hasAWS {
-            return l.text("AWS Rekognition 将收到整图，用于搜索明星候选。",
-                          "AWS Rekognition receives the photo for celebrity search.")
+            recipients.append(l.text("AWS Rekognition 将收到整图，用于搜索明星候选。",
+                                     "AWS Rekognition receives the photo for celebrity search."))
         }
-        return l.text("OpenAI 将收到整图、选区与文字线索，用于核对人物报道和穿搭。",
-                      "OpenAI receives the photo, crop and clues to research public coverage and outfits.")
+        return recipients.joined(separator: " ")
     }
 
     private func focusedPhoto() throws -> Data {
@@ -444,6 +479,8 @@ private struct ResearchView: View {
         let token = UUID()
         let focus = region == .photo ? nil : try? focusedPhoto()
         let settings = credentials
+        let model = settings.activeModel
+        guard model != nil || settings.hasAWS else { return }
         let input = ResearchInput(photo: photo, focus: focus, region: region, name: boundedText(name, 90),
                                   clues: boundedText(clues, 200), text: ocr, language: l.code)
         requestID = token
@@ -453,14 +490,14 @@ private struct ResearchView: View {
         serviceErrors = []
         demo = false
         activeTask = Task {
-            async let outfit: Result<Report, Error>? = settings.hasOpenAI ? captured { try await OutfitResearch.lookup(input: input, key: settings.openAI) } : nil
+            async let outfit = modelReport(input: input, model: model)
             async let celebrity: Result<[Candidate], Error>? = settings.hasAWS ? captured { try await CelebritySearch.lookup(photo: photo, key: settings.aws) } : nil
             let (clothing, person) = await (outfit, celebrity)
             guard !Task.isCancelled, requestID == token else { return }
             if let clothing {
                 switch clothing {
                 case .success(let value): report = value
-                case .failure(let error): serviceErrors.append("OpenAI · " + (error as? ResearchError ?? .unavailable).message(l))
+                case .failure(let error): serviceErrors.append((model?.destination ?? "") + " · " + (error as? ResearchError ?? .unavailable).message(l))
                 }
             }
             if let person {
@@ -472,6 +509,11 @@ private struct ResearchView: View {
             activeTask = nil
         }
     }
+}
+
+private func modelReport(input: ResearchInput, model: ModelConnection?) async -> Result<Report, Error>? {
+    guard let model else { return nil }
+    return await captured { try await OutfitResearch.lookup(input: input, connection: model) }
 }
 
 private func captured<T>(_ operation: () async throws -> T) async -> Result<T, Error> {

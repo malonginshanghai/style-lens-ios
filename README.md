@@ -25,8 +25,18 @@ Style Lens is a SwiftUI iPhone app for researching outfits. Crop an item or labe
 ## 功能说明 · Features
 
 - **无需 API Key · No key required**　裁切图片、扫描文字、搜索关键词及使用搜索引擎的搜图页面。Crop and scan photos, search keywords, or open reverse-image search.
-- **可选联网分析 · Optional online analysis**　使用自己的 OpenAI 或 AWS 凭证查询公开穿搭报道和明星候选。使用前确认数据接收方，服务商可能按用量收费。Use your own OpenAI or AWS credentials for outfit research and public celebrity candidates. Confirm the recipients before sharing a photo. Provider usage charges may apply.
+- **大模型识别 · Model analysis**　保存自己的模型 API Key 后，工作台优先显示「大模型识别」。确认数据接收方后才发送图片。AWS 凭证可单独用来查询明星候选。After saving a model API key, Research offers model analysis as the primary action. Photos are shared only after you confirm the recipients. Optional AWS credentials can be used separately for public celebrity candidates.
 - **核对资料 · Review evidence**　有来源的结果会附上链接，显示匹配类型及来源币种。See source links, match labels and prices in the original currency where available.
+
+## 配置自己的大模型 · Use your own model key
+
+在「研究 → 大模型 API Key」选择服务并保存。清除 Key 后，主按钮恢复为 Google / Bing 搜索。
+
+Open **Research → Model API key**, choose a provider, and save. Clearing the active key restores Google / Bing as the primary action.
+
+- **OpenAI**　填写 API Key 即可，默认使用 GPT-5.4 mini，支持查找来源。Enter your API key to use GPT-5.4 mini with source lookup.
+- **OpenAI 兼容接口 · OpenAI-compatible API**　填写 API Key、HTTPS 地址（例如 `https://provider.example/v1`）和支持图片输入的模型名。接口使用 `/chat/completions`，结果提供可见单品的视觉线索。Enter the key, HTTPS API address, and an image-capable model name. The app calls `/chat/completions` and returns visual clues from the image.
+- API Key 保存在本机钥匙串。服务商可能按用量收费，各自的数据政策适用。Keys stay in your device Keychain. Provider usage charges and data policies apply.
 
 ## 学习入口 · Code guide
 

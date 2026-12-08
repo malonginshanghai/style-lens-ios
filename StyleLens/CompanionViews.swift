@@ -158,8 +158,8 @@ struct SavedView: View {
 struct SettingsView: View {
     let l: Language
     @Binding var language: String
-    @Binding var credentials: Credentials
-    @State private var editingKeys = false
+    let credentials: Credentials
+    let editKeys: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -170,13 +170,11 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    Button {
-                        editingKeys = true
-                    } label: {
+                    Button(action: editKeys) {
                         HStack {
                             Text(l.text("管理 API 凭证", "Manage API credentials"))
                             Spacer()
-                            Text(credentials.hasOpenAI || credentials.hasAWS ? l.text("已设置", "Configured") : l.text("可选", "Optional"))
+                            Text(credentials.hasStoredKeys ? l.text("已设置", "Configured") : l.text("可选", "Optional"))
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -196,30 +194,49 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle(l.text("设置", "Settings"))
-            .sheet(isPresented: $editingKeys) { KeysView(l: l, saved: $credentials) }
         }
     }
 }
 
-private struct KeysView: View {
+struct KeysView: View {
     let l: Language
     @Binding var saved: Credentials
     @Environment(\.dismiss) private var dismiss
     @State private var draft = Credentials()
+    @State private var provider = ModelProvider.openAI
+    @State private var compatible = CompatibleModel()
     @State private var error: String?
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    SecureField("sk-…", text: $draft.openAI)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .accessibilityLabel("OpenAI API Key")
+                    Picker(l.text("大模型服务", "Model provider"), selection: $provider) {
+                        ForEach(ModelProvider.allCases) { item in Text(item.label(l)).tag(item) }
+                    }
+                    if provider == .openAI {
+                        SecureField("sk-…", text: $draft.openAI)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .accessibilityLabel("OpenAI API Key")
+                            .accessibilityIdentifier("openai-api-key")
+                    } else {
+                        SecureField(l.text("模型 API Key", "Model API key"), text: $compatible.apiKey)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        TextField(l.text("HTTPS API 地址", "HTTPS API URL"), text: $compatible.baseURL)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                        TextField(l.text("视觉模型名称", "Vision model name"), text: $compatible.model)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    }
                 } header: {
-                    Text(l.text("OpenAI · 服装和价格", "OpenAI · Clothing and prices"))
+                    Text(l.text("大模型识别", "Model analysis"))
                 } footer: {
-                    Text(l.text("使用你自己的项目额度，按提供商规则计费。",
-                                "Requests use your project’s usage and provider billing."))
+                    if provider == .openAI {
+                        Text(l.text("保存 Key 后，工作台会优先使用 OpenAI 识别和查找来源。",
+                                    "Save a key to use OpenAI for visual analysis and source lookup."))
+                    } else {
+                        Text(l.text("填写可信服务的 OpenAI 兼容地址和支持图片输入的模型。兼容模式提供视觉线索，来源和价格仍需核对。",
+                                    "Enter the URL of a trusted OpenAI-compatible service and a model that accepts images. This mode provides visual clues for you to verify."))
+                    }
                 }
                 Section {
                     TextField("Access Key ID", text: $draft.aws.access)
@@ -244,7 +261,11 @@ private struct KeysView: View {
                     } catch { self.error = ResearchError.keychain.message(l) }
                 }
             }
-            .onAppear { draft = saved }
+            .onAppear {
+                draft = saved
+                provider = saved.modelProvider
+                compatible = saved.compatibleModel ?? CompatibleModel()
+            }
             .navigationTitle(l.text("服务凭证", "Service credentials"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -255,19 +276,33 @@ private struct KeysView: View {
     }
 
     private func store() {
-        draft.openAI = boundedText(draft.openAI, 512)
+        draft.openAI = draft.openAI.trimmingCharacters(in: .whitespacesAndNewlines)
         draft.aws.access = boundedText(draft.aws.access, 128)
         draft.aws.secret = boundedText(draft.aws.secret, 256)
         draft.aws.token = boundedText(draft.aws.token, 8192)
-        let anyAWS = !(draft.aws.access + draft.aws.secret + draft.aws.token).isEmpty
-        guard (draft.openAI.isEmpty || draft.hasOpenAI), (!anyAWS || draft.hasAWS) else {
-            error = l.text("请检查密钥格式。临时 AWS 凭证必须填写 Session Token。",
-                           "Check key formatting. Temporary AWS credentials need a Session Token.")
+        compatible.apiKey = compatible.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        compatible.baseURL = compatible.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        compatible.model = compatible.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !draft.openAI.isEmpty && !draft.hasOpenAI {
+            error = l.text("请检查 OpenAI API Key 格式。", "Check the OpenAI API key format.")
             return
         }
+        if !compatible.apiKey.isEmpty && compatible.connection == nil {
+            error = l.text("请填写有效的 HTTPS 接口地址、视觉模型名称和 API Key。",
+                           "Enter a valid HTTPS API URL, vision model name and API key.")
+            return
+        }
+        let anyAWS = !(draft.aws.access + draft.aws.secret + draft.aws.token).isEmpty
+        if anyAWS && !draft.hasAWS {
+            error = l.text("请检查 AWS 凭证。临时凭证必须填写 Session Token。",
+                           "Check AWS credentials. Temporary credentials need a Session Token.")
+            return
+        }
+        draft.preferredModel = provider
+        draft.compatibleModel = compatible.apiKey.isEmpty ? nil : compatible
         do {
-            if !draft.hasOpenAI && !draft.hasAWS { try Credentials.remove() }
-            else { try draft.store() }
+            if draft.hasStoredKeys { try draft.store() }
+            else { try Credentials.remove() }
             saved = draft
             dismiss()
         } catch { self.error = ResearchError.keychain.message(l) }
@@ -289,8 +324,8 @@ struct HelpView: View {
                             "Choose Google or Bing. Search edited keywords, or export the crop and pick the file on the image-search page. Copy a result link and add it in Sources."))
             }
             Section(l.text("使用 API Key", "With an API key")) {
-                Text(l.text("OpenAI 用于公开报道和服装资料检索。AWS 可提供已收录明星候选。联网分析前会显示具体接收方。",
-                            "OpenAI researches public coverage and outfit details. AWS can return candidates from its celebrity catalogue. You’ll see the destinations before sharing."))
+                Text(l.text("在工作台填写大模型 API Key 后，点「大模型识别」。OpenAI 可以查找来源，兼容接口可返回可见单品的视觉线索。AWS 可提供已收录明星候选。",
+                            "Set a model API key in Research, then tap Analyze with model. OpenAI can look up sources, and compatible endpoints return visual clues. AWS can return candidates from its celebrity catalogue."))
                 Text(l.text("同款要核对型号或系列与可靠来源。相似款有单独标记，报价保留来源币种。",
                             "Exact matches require a model or collection and supporting sources. Similar items are marked separately, with prices in the source currency."))
             }
@@ -308,8 +343,8 @@ struct PrivacyView: View {
                             "Preview, cropping and OCR run on the device. Selected photos and reports stay in the current session. Keys are stored in this device’s Keychain and can be cleared in Settings. Delete saved links in Sources."))
             }
             Section(l.text("第三方搜索", "Third-party search")) {
-                Text(l.text("你同意联网分析后，照片和必要线索会发送到你已配置的 OpenAI 或 AWS。Google / Bing 会接收你在搜索流程中提交的内容，适用各提供商的数据政策。",
-                            "With your permission, configured OpenAI or AWS services receive the photo and relevant clues. Google or Bing receive content you submit in their search flow. Each provider’s privacy policies apply."))
+                Text(l.text("你同意联网分析后，照片和必要线索会发送到你配置的大模型服务或 AWS。提交前会显示接收方。Google / Bing 会接收你在搜索流程中提交的内容，适用各提供商的数据政策。",
+                            "With your permission, the configured model provider or AWS receives the photo and relevant clues. Recipients are shown before submission. Google or Bing receive content you submit in their search flow. Each provider’s privacy policies apply."))
             }
             Section(l.text("导出", "Export")) {
                 Text(l.text("通过「文件」导出的照片由你管理。移除应用或清除会话不会删除这些独立文件。",

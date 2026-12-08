@@ -1,0 +1,47 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  100000000000000000000002 = { isa = PBXBuildFile; fileRef = 100000000000000000000001; };
+  100000000000000000000004 = { isa = PBXBuildFile; fileRef = 100000000000000000000003; };
+  100000000000000000000006 = { isa = PBXBuildFile; fileRef = 100000000000000000000005; };
+  100000000000000000000008 = { isa = PBXBuildFile; fileRef = 100000000000000000000007; };
+  10000000000000000000000A = { isa = PBXBuildFile; fileRef = 100000000000000000000009; };
+  10000000000000000000000C = { isa = PBXBuildFile; fileRef = 10000000000000000000000B; };
+  10000000000000000000000E = { isa = PBXBuildFile; fileRef = 10000000000000000000000D; };
+  100000000000000000000010 = { isa = PBXBuildFile; fileRef = 10000000000000000000000F; };
+  100000000000000000000012 = { isa = PBXBuildFile; fileRef = 100000000000000000000011; };
+  100000000000000000000014 = { isa = PBXBuildFile; fileRef = 100000000000000000000013; };
+  100000000000000000000001 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CompanionViews.swift"; sourceTree = "<group>"; };
+  100000000000000000000003 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core.swift"; sourceTree = "<group>"; };
+  100000000000000000000005 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Credentials.swift"; sourceTree = "<group>"; };
+  100000000000000000000007 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Demo.swift"; sourceTree = "<group>"; };
+  100000000000000000000009 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhotoTools.swift"; sourceTree = "<group>"; };
+  10000000000000000000000B = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Research.swift"; sourceTree = "<group>"; };
+  10000000000000000000000D = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StyleLensApp.swift"; sourceTree = "<group>"; };
+  100000000000000000000015 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+  10000000000000000000000F = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+  100000000000000000000011 = { isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+  100000000000000000000016 = { isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+  100000000000000000000017 = { isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+  100000000000000000000013 = { isa = PBXVariantGroup; name = "InfoPlist.strings"; children = (100000000000000000000016, 100000000000000000000017,); sourceTree = "<group>"; };
+  100000000000000000000018 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "StyleLens.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+  100000000000000000000019 = { isa = PBXGroup; children = (100000000000000000000001, 100000000000000000000003, 100000000000000000000005, 100000000000000000000007, 100000000000000000000009, 10000000000000000000000B, 10000000000000000000000D, 10000000000000000000000F, 100000000000000000000011, 100000000000000000000013, 100000000000000000000015,); path = "StyleLens"; sourceTree = "<group>"; };
+  10000000000000000000001A = { isa = PBXGroup; children = (100000000000000000000018,); name = "Products"; sourceTree = "<group>"; };
+  10000000000000000000001B = { isa = PBXGroup; children = (100000000000000000000019, 10000000000000000000001A,); sourceTree = "<group>"; };
+  10000000000000000000001C = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (100000000000000000000002, 100000000000000000000004, 100000000000000000000006, 100000000000000000000008, 10000000000000000000000A, 10000000000000000000000C, 10000000000000000000000E,); runOnlyForDeploymentPostprocessing = 0; };
+  10000000000000000000001D = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (100000000000000000000010, 100000000000000000000012, 100000000000000000000014,); runOnlyForDeploymentPostprocessing = 0; };
+  10000000000000000000001E = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  10000000000000000000001F = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; ENABLE_USER_SCRIPT_SANDBOXING = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = "dwarf"; }; name = Debug; };
+  100000000000000000000020 = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = "StyleLens/Info.plist"; MARKETING_VERSION = 1.0.0; PRODUCT_BUNDLE_IDENTIFIER = com.yiyan.stylelens; PRODUCT_NAME = "StyleLens"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO; TARGETED_DEVICE_FAMILY = 1; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; }; name = Debug; };
+  100000000000000000000021 = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; ENABLE_USER_SCRIPT_SANDBOXING = YES; SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; }; name = Release; };
+  100000000000000000000022 = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = "StyleLens/Info.plist"; MARKETING_VERSION = 1.0.0; PRODUCT_BUNDLE_IDENTIFIER = com.yiyan.stylelens; PRODUCT_NAME = "StyleLens"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO; TARGETED_DEVICE_FAMILY = 1; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; }; name = Release; };
+  100000000000000000000023 = { isa = XCConfigurationList; buildConfigurations = (10000000000000000000001F, 100000000000000000000021,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  100000000000000000000024 = { isa = XCConfigurationList; buildConfigurations = (100000000000000000000020, 100000000000000000000022,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  100000000000000000000025 = { isa = PBXNativeTarget; buildConfigurationList = 100000000000000000000024; buildPhases = (10000000000000000000001C, 10000000000000000000001E, 10000000000000000000001D,); buildRules = (); dependencies = (); name = "StyleLens"; productName = "StyleLens"; productReference = 100000000000000000000018; productType = "com.apple.product-type.application"; };
+  100000000000000000000026 = { isa = PBXProject; attributes = { LastSwiftUpdateCheck = 2720; LastUpgradeCheck = 2720; }; buildConfigurationList = 100000000000000000000023; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, "zh-Hans",); mainGroup = 10000000000000000000001B; productRefGroup = 10000000000000000000001A; projectDirPath = ""; projectRoot = ""; targets = (100000000000000000000025,); };
+ };
+ rootObject = 100000000000000000000026;
+}
